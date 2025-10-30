@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carimbo HE - Simples</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #f7f7f7;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        .container {
+            background: #fff;
+            padding: 20px;
+            border: 2px solid #222;
+            max-width: 400px;
+            margin: auto;
+        }
+
+        input,
+        textarea,
+        button {
+            width: 100%;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 1em;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #output {
+            width: 100%;
+            background: #fff;
+            border: 2px solid #222;
+            padding: 15px;
+            white-space: pre-wrap;
+            margin-top: 15px;
+            box-sizing: border-box;
+        }
+
+        #historicoContainer {
+            display: none;
+            background: #fff;
+            border: 2px solid #222;
+            padding: 15px;
+            margin-top: 15px;
+            max-width: 400px;
+            margin-inline: auto;
+            box-sizing: border-box;
+        }
+
+        .hist-item {
+            border-bottom: 1px dashed #999;
+            padding: 8px 0;
+            cursor: pointer;
+        }
+
+        .hist-item:hover {
+            background: #f0f0f0;
+        }
+
+        .carimbo-detalhe {
+            margin-top: 5px;
+            background: #fafafa;
+            border: 1px solid #ccc;
+            padding: 10px;
+            display: none;
+            white-space: pre-wrap;
+        }
+
+        footer {
+            font-size: 0.75em;
+            color: #666;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Controle e Registro HE</h2>
+
+    <div class="container">
+        <label for="taos">TA/OS:</label>
+        <input type="text" id="taos" placeholder="Digite o número TA/OS">
+
+        <label for="site">Site:</label>
+        <input type="text" id="site" placeholder="Digite o nome do site">
+
+        <button id="btnIniciar" onclick="iniciar()">Iniciar</button>
+
+        <label for="acao">Ação Solucionadora:</label>
+        <textarea id="acao" rows="3" placeholder="Descreva brevemente a ação"></textarea>
+
+        <button id="btnFinalizar" onclick="finalizar()" disabled>Finalizar</button>
+
+        <pre id="output"></pre>
+    </div>
+
+    <button id="btnWhatsapp" style="display:none; width:100%; padding:10px;"
+        onclick="compartilharWhatsapp()">Compartilhar via WhatsApp</button>
+    <button id="btnHistorico" style="width:100%; padding:10px; margin-top:10px;" onclick="mostrarHistorico()">Atividades
+        Executadas</button>
+
+    <div id="historicoContainer">
+        <h3>Histórico de Atividades</h3>
+        <div id="historico"></div>
+        <button style="width:100%; margin-top:10px; background:#e74c3c; color:#fff;" onclick="limparHistorico()">Limpar
+            Histórico</button>
+    </div>
+
+    <footer>© Desenvolvido por Alexandre Giordan Marafigo</footer>
+
+    <script>
+        let tecnico = localStorage.getItem('tecnicoHE');
+        let dataInicio, horaInicio;
+
+        if (!tecnico) {
+            tecnico = prompt("Digite seu nome (Técnico):");
+            if (tecnico && tecnico.trim() !== "") {
+                localStorage.setItem('tecnicoHE', tecnico.trim());
+            } else {
+                alert("Nome do técnico é obrigatório. Recarregue a página e tente novamente.");
+            }
+        }
+
+        function formatarData(d) {
+            const dia = String(d.getDate()).padStart(2, '0');
+            const mes = String(d.getMonth() + 1).padStart(2, '0');
+            const ano = d.getFullYear();
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function formatarHora(d) {
+            const h = String(d.getHours()).padStart(2, '0');
+            const m = String(d.getMinutes()).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        // Função original validada para calcular HE, inclusive passando da meia-noite
+        function calcularTotalHE(inicio, fim) {
+            let diffMs = fim - inicio;
+            if (diffMs < 0) {
+                // Corrige se passou da meia-noite
+                diffMs += 24 * 60 * 60 * 1000;
+            }
+            const diffHoras = diffMs / (1000 * 60 * 60);
+            const h = Math.floor(diffHoras);
+            const m = Math.round((diffHoras - h) * 60);
+            const hh = String(h).padStart(2, '0');
+            const mm = String(m).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function iniciar() {
+            const taos = document.getElementById('taos').value.trim();
+            const site = document.getElementById('site').value.trim();
+            if (!taos || !site) {
+                alert("Preencha TA/OS e Site antes de iniciar.");
+                return;
+            }
+            dataInicio = new Date();
+            horaInicio = formatarHora(dataInicio);
+            document.getElementById('btnIniciar').disabled = true;
+            document.getElementById('btnFinalizar').disabled = false;
+            alert(`Início registrado às ${horaInicio}`);
+        }
+
+        function finalizar() {
+            if (!dataInicio) {
+                alert("Você precisa clicar em 'Iniciar' primeiro.");
+                return;
+            }
+
+            const dataFim = new Date();
+            const horaFim = formatarHora(dataFim);
+            const totalHE = calcularTotalHE(dataInicio, dataFim);
+
+            const taos = document.getElementById('taos').value.trim();
+            const site = document.getElementById('site').value.trim();
+            const acao = document.getElementById('acao').value.trim();
+            if (!taos || !site || !acao) {
+                alert("Preencha todos os campos antes de finalizar.");
+                return;
+            }
+
+            const registro = {
+                taos,
+                site,
+                tecnico,
+                dataInicio: formatarData(dataInicio),
+                horaInicio,
+                dataFim: formatarData(dataFim),
+                horaFim,
+                totalHE,
+                acao
+            };
+
+            const texto = gerarCarimboTexto(registro);
+            document.getElementById('output').textContent = texto;
+            document.getElementById('btnWhatsapp').style.display = 'block';
+
+            salvarHistorico(registro);
+
+            // Reset
+            document.getElementById('btnIniciar').disabled = false;
+            document.getElementById('btnFinalizar').disabled = true;
+            document.getElementById('taos').value = '';
+            document.getElementById('site').value = '';
+            document.getElementById('acao').value = '';
+        }
+
+        function gerarCarimboTexto(r) {
+            return `### CONTROLE E REGISTRO HE ###
+
+TA/OS: ${r.taos}
+Técnico: ${r.tecnico}
+Site: ${r.site}
+
+Data Inicio: ${r.dataInicio}
+Hora Inicio: ${r.horaInicio}
+
+Data Fim: ${r.dataFim}
+Hora Fim: ${r.horaFim}
+
+Total HE: ${r.totalHE}
+
+Ação Solucionadora: ${r.acao}`;
+        }
+
+        function compartilharWhatsapp() {
+            const texto = document.getElementById('output').textContent;
+            if (!texto) {
+                alert("Nada para compartilhar!");
+                return;
+            }
+            const link = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+            window.open(link, '_blank');
+        }
+
+        // ---------- Histórico ----------
+        function salvarHistorico(registro) {
+            let historico = JSON.parse(localStorage.getItem('historicoHE')) || [];
+            historico.unshift(registro);
+            localStorage.setItem('historicoHE', JSON.stringify(historico));
+        }
+
+        function mostrarHistorico() {
+            const container = document.getElementById('historicoContainer');
+            const div = document.getElementById('historico');
+            let historico = JSON.parse(localStorage.getItem('historicoHE')) || [];
+
+            if (historico.length === 0) {
+                div.textContent = "Nenhuma atividade registrada até o momento.";
+            } else {
+                div.innerHTML = historico.map((r, i) => `
+        <div class="hist-item" onclick="toggleCarimbo(${i})">
+          <strong>TA/OS:</strong> ${r.taos} - <em>${r.site}</em>
+          <div id="carimbo-${i}" class="carimbo-detalhe">${gerarCarimboTexto(r)}</div>
+        </div>
+      `).join('');
+            }
+
+            container.style.display = container.style.display === "none" ? "block" : "none";
+        }
+
+        function toggleCarimbo(index) {
+            const el = document.getElementById(`carimbo-${index}`);
+            el.style.display = el.style.display === "none" ? "block" : "none";
+        }
+
+        function limparHistorico() {
+            if (confirm("Tem certeza que deseja apagar todo o histórico?")) {
+                localStorage.removeItem('historicoHE');
+                document.getElementById('historico').textContent = "Histórico limpo.";
+            }
+        }
+    </script>
+
+</body>
+
+</html>
